@@ -41,7 +41,7 @@ public class StandsBatch : Batch
     public override IReadOnlyList<PlannedCase> Plan { get; } = new[]
     {
         "osp.defs", "osp.art-text", "osp.force-wear", "osp.render", "osp.use-plain", "osp.use-mechanized", "osp.return-mechanized",
-        "osp.reload",
+        "osp.swap-conflicting", "osp.reload",
     }.Select(id => new PlannedCase(id, Levels.Mechanical)).ToArray();
 
     public override IEnumerable<Wait> Segment(int index, BatchContext ctx)
@@ -142,6 +142,29 @@ public class StandsBatch : Batch
         ctx.Begin("osp.return-mechanized").Expect("hatOnStand", true).Subject(pawn)
             .Observe("hatOnStand", mech.HeldItems.Contains(mechHat)).Observe("pawnWearing", string.Join(", ", pawn.apparel.WornApparel.Select(a => a.def.defName)))
             .Check(mech.HeldItems.Contains(mechHat), "the return job did not put the hat back on the mechanized stand");
+
+        // Swap with conflicts (Steam report): a colonist in a hat and duster uses a stand holding recon armor, a recon helmet
+        // and a shield belt. The armor replaces the duster and the helmet replaces the hat; the hat and duster go on the stand.
+        var swapStand = (Building_OutfitStand)Kit.Place(ctx, Plain, At(11, 5), Rot4.South, steel);
+        var wornHat = Make("Apparel_CowboyHat");
+        var wornDuster = Make("Apparel_Duster");
+        pawn.apparel.Wear(wornHat, false);
+        pawn.apparel.Wear(wornDuster, false);
+        var reconArmor = Make("Apparel_ArmorRecon");
+        var reconHelmet = Make("Apparel_ArmorHelmetRecon");
+        var shieldBelt = Make("Apparel_ShieldBelt");
+        bool swapStocked = swapStand.AddApparel(reconArmor) & swapStand.AddApparel(reconHelmet) & swapStand.AddApparel(shieldBelt);
+        ctx.Setup($"Developer dressed {pawn.LabelShort} in a cowboy hat and duster ({pawn.apparel.Wearing(wornHat)}, {pawn.apparel.Wearing(wornDuster)}) " +
+                  $"and stocked {swapStand.ThingID} with recon armor, a recon helmet and a shield belt ({swapStocked})");
+        pawn.jobs.StartJob(JobMaker.MakeJob(JobDefOf.UseOutfitStand, swapStand), JobCondition.InterruptForced);
+        yield return Wait.Until(() => pawn.apparel.Wearing(shieldBelt), JobTicks);
+        bool tookAll = pawn.apparel.Wearing(reconArmor) && pawn.apparel.Wearing(reconHelmet) && pawn.apparel.Wearing(shieldBelt);
+        bool leftWorn = swapStand.HeldItems.Contains(wornHat) && swapStand.HeldItems.Contains(wornDuster);
+        ctx.Begin("osp.swap-conflicting").Expect("wearingStandSet", true).Expect("hatAndDusterOnStand", true).Subject(pawn)
+            .Observe("wearingStandSet", tookAll).Observe("hatAndDusterOnStand", leftWorn)
+            .Observe("pawnWearing", string.Join(", ", pawn.apparel.WornApparel.Select(a => a.def.defName)))
+            .Observe("standHolds", string.Join(", ", swapStand.HeldItems.Select(t => t.def.defName)))
+            .Check(swapStocked && tookAll && leftWorn, "Swap skipped stand apparel that conflicts with worn apparel instead of exchanging it");
 
         ctx.Remember("plain", plain.ThingID);
         ctx.Remember("mech", mech.ThingID);

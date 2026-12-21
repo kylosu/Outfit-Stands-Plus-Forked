@@ -28,14 +28,16 @@ namespace OutfitStandsPlusForked.Utility
 
             foreach (Apparel apparel in standApparel)
             {
-                if (!CanPawnWearApparel(pawn, apparel, projectedPawnApparel.Where(ap => !pawnToStand.Contains(ap))))
+                // Conflicts with worn apparel are resolved below by moving the worn piece to the stand,
+                // so only body parts and earlier picks from this stand can rule an item out here.
+                if (!CanPawnWearApparel(pawn, apparel, standToPawn))
                 {
-                    LogSkip(pawn, stand, apparel, "stand apparel is not wearable with locked/current apparel");
+                    LogSkip(pawn, stand, apparel, "pawn cannot wear stand apparel alongside other stand apparel");
                     continue;
                 }
 
                 List<Apparel> conflicts = projectedPawnApparel
-                    .Where(worn => worn != apparel && !pawnToStand.Contains(worn))
+                    .Where(worn => worn != apparel && !pawnToStand.Contains(worn) && !standToPawn.Contains(worn))
                     .Where(worn => !ApparelUtility.CanWearTogether(apparel.def, worn.def, pawn.RaceProps.body))
                     .ToList();
 
