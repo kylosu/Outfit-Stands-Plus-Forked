@@ -2,11 +2,15 @@
 
 <!-- Agent read route: read only the newest relevant release; locate older versions by searching `^## ` headings. -->
 
-## 2026-12-21
+## 2026-12-21 (1.1.2)
 
 ### Fixed
 
 - Swap now exchanges stand apparel that clashes with what the colonist is wearing. It used to skip it: a colonist in a hat and duster took only the shield belt from a stand holding recon armor, a recon helmet and a shield belt. The hat and duster now go on the stand and the colonist puts on all three. Locked apparel, and apparel the stand's policy doesn't accept, still block the item it clashes with.
+
+### Changed
+
+- Bumped assembly version to `1.1.2.0`.
 
 ## 2026-11-11 (1.1.1)
 

@@ -3,7 +3,7 @@
     <packageId>KyleMHB.OutfitStandsPlusForked</packageId>
     <name>Outfit Stands Plus Forked</name>
     <author>kylosu</author>
-    <modVersion>1.1.1</modVersion>
+    <modVersion>1.1.2</modVersion>
     <description>Improves outfit stand assignment and gear flow with safer apparel handling.</description>
     <supportedVersions>
         <li>1.6</li>
